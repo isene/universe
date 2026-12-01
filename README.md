@@ -44,12 +44,15 @@ The size in the top bar is the thing itself, not the picture. Earth's orbit read
 
 ## The photographs
 
-Fourteen rungs use a real picture rather than a drawing, because nobody draws these better than a camera did. All are public domain or CC0.
+Seventeen rungs use a real picture rather than a drawing, because nobody draws these better than a camera did. All are public domain or CC0.
 
-Every rung from the ant to the Milky Way is a photograph. Smaller than an ant or larger than a galaxy, no camera can show the thing, so those rungs are drawings.
+Every rung from the red blood cell to the Milky Way is a photograph. Rungs smaller than a blood cell or larger than a galaxy are drawings.
 
 | Rung | Picture |
 |---|---|
+| Red blood cell | NCI (Bruce Wetzel, Harry Schaefer), blood under an electron microscope, coloured red here |
+| Human hair | RealGatba, a split end under a light microscope (CC0) |
+| Grain of sand | Mark A. Wilson, beach sand from Corsica |
 | Ant | USGS Native Bee Lab, a worker ant from above |
 | Human hand | Jiajitan, an open palm (CC0) |
 | Human body | NASA, Bruce McCandless floating free of the shuttle in 1984 |

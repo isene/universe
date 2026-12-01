@@ -20,6 +20,9 @@ use std::sync::{Mutex, OnceLock};
 /// Which picture. The order is the order they appear on the ladder.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Pic {
+    Blood,
+    Hair,
+    Sand,
     Ant,
     Hand,
     Body,
@@ -35,6 +38,9 @@ pub enum Pic {
     Galaxy,
 }
 
+const BLOOD: &[u8] = include_bytes!("../img/blood.jpg");
+const HAIR: &[u8] = include_bytes!("../img/hair.jpg");
+const SAND: &[u8] = include_bytes!("../img/sand.jpg");
 const ANT: &[u8] = include_bytes!("../img/ant.jpg");
 const HAND: &[u8] = include_bytes!("../img/hand.jpg");
 const BODY: &[u8] = include_bytes!("../img/body.jpg");
@@ -112,6 +118,9 @@ fn store() -> &'static Mutex<HashMap<usize, &'static Image>> {
 
 fn bytes(p: Pic) -> &'static [u8] {
     match p {
+        Pic::Blood => BLOOD,
+        Pic::Hair => HAIR,
+        Pic::Sand => SAND,
         Pic::Ant => ANT,
         Pic::Hand => HAND,
         Pic::Body => BODY,
@@ -264,7 +273,7 @@ mod tests {
 
     #[test]
     fn every_picture_decodes() {
-        for p in [Pic::Ant, Pic::Hand, Pic::Body, Pic::Whale, Pic::Pitch, Pic::Tower, Pic::Everest, Pic::City, Pic::Coast, Pic::Earth, Pic::Jupiter, Pic::Sun, Pic::Galaxy] {
+        for p in [Pic::Blood, Pic::Hair, Pic::Sand, Pic::Ant, Pic::Hand, Pic::Body, Pic::Whale, Pic::Pitch, Pic::Tower, Pic::Everest, Pic::City, Pic::Coast, Pic::Earth, Pic::Jupiter, Pic::Sun, Pic::Galaxy] {
             let img = get(p);
             assert!(img.w > 200 && img.h > 200, "a picture came back empty");
         }

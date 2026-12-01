@@ -120,9 +120,9 @@ pub fn paint(i: usize, c: &mut Canvas) {
         6 => dna(c, cx, cy, u, h),
         7 => virus(c, cx, cy, u),
         8 => bacterium(c, cx, cy, flat),
-        9 => blood(c, cx, cy, u),
-        10 => hair(c, cx, cy, u, h),
-        11 => sand(c, cx, cy, u),
+        9 => blood(c),
+        10 => hair(c),
+        11 => sand(c),
         12 => ant(c),
         13 => hand(c),
         14 => body(c),
@@ -408,123 +408,18 @@ fn bacterium(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         prev = Some((x, y));
     }
 }
-fn blood(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
-    fill(c, (24, 6, 10));
-    let mut d = Dice::new(71);
-    // A few cells, dished on both sides, at different depths.
-    let spots = [
-        (cx, cy, u * 0.46, 1.0),
-        (cx - u * 0.72, cy + u * 0.3, u * 0.34, 0.75),
-        (cx + u * 0.68, cy - u * 0.26, u * 0.3, 0.7),
-        (cx + u * 0.3, cy + u * 0.62, u * 0.26, 0.6),
-    ];
-    for (x, y, r, k) in spots {
-        halo(c, x, y, r * 1.6, (220, 40, 50), 0.25 * k);
-        ball(c, x, y, r, shade((215, 55, 60), k), (-0.5, -0.6));
-        // The dish: a darker well in the middle.
-        for yy in ((y - r) as usize)..((y + r) as usize).min(c.h) {
-            for xx in ((x - r) as usize)..((x + r) as usize).min(c.w) {
-                let (dx, dy) = ((xx as f64 - x) / r, (yy as f64 - y) / r);
-                let d2 = dx * dx + dy * dy;
-                if d2 > 0.45 {
-                    continue;
-                }
-                let a = (1.0 - d2 / 0.45).powf(0.7) * 0.6;
-                c.blend(xx as i64, yy as i64, shade((120, 20, 30), k), a);
-            }
-        }
-    }
-    for _ in 0..200 {
-        c.disc(d.next() * c.w as f64, d.next() * c.h as f64, d.span(0.4, 1.2) * px(), (255, 150, 150), 0.12);
-    }
+fn blood(c: &mut Canvas) {
+    // Blood under an electron microscope: red cells, a platelet and two
+    // white cells. The microscope sees no colour; the red is added.
+    photo::cover(c, Pic::Blood, 1.0);
 }
-
-fn hair(c: &mut Canvas, cx: f64, _cy: f64, u: f64, h: f64) {
-    fill(c, (16, 11, 9));
-    let r = u * 0.78;
-    let mut d = Dice::new(83);
-    // The shaft: lit along one side, so it reads as round rather than
-    // as a band.
-    for x in ((cx - r) as usize)..((cx + r) as usize).min(c.w) {
-        let dx = (x as f64 - cx) / r;
-        if dx.abs() > 1.0 {
-            continue;
-        }
-        let round = (1.0 - dx * dx).sqrt();
-        let lit = (1.0 - (dx + 0.4).abs()).max(0.0).powf(1.4);
-        let f = 0.22 + 0.55 * round + 0.7 * lit;
-        for y in 0..c.h {
-            c.blend(x as i64, y as i64, shade((118, 76, 44), f), 1.0);
-        }
-    }
-    // Cuticle scales: shallow overlapping arcs, each one a shadow above
-    // and a highlight below, the way a fish's scales catch light.
-    let mut y = -h * 0.1;
-    while y < h * 1.1 {
-        let lean = u * 0.09;
-        let n = 26;
-        for k in 0..n {
-            let t = k as f64 / (n - 1) as f64;
-            let dx = -1.0 + 2.0 * t;
-            let px = cx + dx * r;
-            // The arc sags in the middle, since the scale wraps round.
-            let sag = (1.0 - dx * dx).max(0.0).sqrt() * u * 0.05;
-            let py = y + dx * lean + sag;
-            c.disc(px, py, r * 0.035, (58, 34, 18), 0.55);
-            c.disc(px, py + r * 0.05, r * 0.028, (196, 148, 96), 0.28);
-        }
-        y += u * d.span(0.24, 0.32);
-    }
-    // A few split ends of the cuticle, and the sheen down the shaft.
-    for _ in 0..40 {
-        let x = cx + d.span(-r, r);
-        let y = d.next() * h;
-        c.disc(x, y, d.span(0.5, 1.6) * px(), (220, 180, 130), d.span(0.1, 0.3));
-    }
-    halo(c, cx - r * 0.4, h * 0.45, r * 0.55, (255, 226, 190), 0.22);
+fn hair(c: &mut Canvas) {
+    // A split end under a light microscope.
+    photo::cover(c, Pic::Hair, 1.0);
 }
-
-fn sand(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
-    fill(c, (18, 16, 20));
-    let mut d = Dice::new(97);
-    let grains = [
-        (cx, cy, u * 0.5, (215, 185, 130)),
-        (cx - u * 0.8, cy + u * 0.4, u * 0.3, (190, 160, 140)),
-        (cx + u * 0.75, cy + u * 0.2, u * 0.26, (225, 205, 170)),
-        (cx + u * 0.2, cy - u * 0.7, u * 0.2, (170, 150, 120)),
-    ];
-    for (x, y, r, rgb) in grains {
-        // An irregular lump: a ring of wandering radii, filled by a
-        // single pass over the box rather than by fanning lines.
-        let n = 13;
-        let mut edge = [0.0f64; 13];
-        for k in 0..n {
-            edge[k] = r * d.span(0.68, 1.15);
-        }
-        let (x0, x1) = ((x - r * 1.2) as i64, (x + r * 1.2) as i64);
-        let (y0, y1) = ((y - r * 1.2) as i64, (y + r * 1.2) as i64);
-        for py in y0.max(0)..y1.min(c.h as i64) {
-            for px in x0.max(0)..x1.min(c.w as i64) {
-                let (dx, dy) = (px as f64 + 0.5 - x, py as f64 + 0.5 - y);
-                let dist = (dx * dx + dy * dy).sqrt();
-                let ang = dy.atan2(dx) + PI;
-                // Between two of the wandering radii, smoothly.
-                let f = ang / TAU * n as f64;
-                let i0 = (f as usize) % n;
-                let i1 = (i0 + 1) % n;
-                let t = f - f.floor();
-                let want = edge[i0] * (1.0 - t) + edge[i1] * t;
-                if dist > want {
-                    continue;
-                }
-                let k = dist / want;
-                // Facets: lighter towards the light, darker at the rim.
-                let lit = 0.5 + 0.75 * (1.0 - k * k) - (dx + dy) / (r * 6.0);
-                c.blend(px, py, shade(rgb, lit.clamp(0.15, 1.5)), ((want - dist) * 1.5).clamp(0.0, 1.0));
-            }
-        }
-        halo(c, x - r * 0.3, y - r * 0.3, r * 0.7, (255, 245, 220), 0.22);
-    }
+fn sand(c: &mut Canvas) {
+    // Beach sand from Corsica, close up.
+    photo::cover(c, Pic::Sand, 1.0);
 }
 fn ant(c: &mut Canvas) {
     fill(c, (0, 0, 0));
