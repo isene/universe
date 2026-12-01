@@ -9,8 +9,25 @@
 //! changes or the window is resized, never on a timer.
 
 use glow::Canvas;
+use std::cell::Cell;
 
 pub type Rgb = (u8, u8, u8);
+
+thread_local! {
+    static PX: Cell<f64> = const { Cell::new(1.0) };
+}
+
+/// How many canvas pixels stand for one pixel of a picture painted at
+/// 1200 by 800. Stars, dots and thin lines grow by this much in a larger
+/// window, so it shows the same picture, sharper, and not a fainter one.
+pub fn px() -> f64 {
+    PX.with(|p| p.get())
+}
+
+/// Set the scale for the picture about to be painted, from its unit `u`.
+pub fn set_px(u: f64) {
+    PX.with(|p| p.set((u / 376.0).max(1.0)));
+}
 
 /// Numbers that look random and never change between two runs, so a
 /// starfield stays put when the window is resized.
@@ -42,18 +59,6 @@ impl Dice {
 /// Paint the whole canvas one colour.
 pub fn fill(c: &mut Canvas, rgb: Rgb) {
     for y in 0..c.h {
-        for x in 0..c.w {
-            c.put(x, y, rgb);
-        }
-    }
-}
-
-/// A top-to-bottom wash, for a sky or a deep field.
-pub fn wash(c: &mut Canvas, top: Rgb, bottom: Rgb) {
-    let h = c.h.max(1) as f64;
-    for y in 0..c.h {
-        let t = y as f64 / h;
-        let rgb = mix(top, bottom, t);
         for x in 0..c.w {
             c.put(x, y, rgb);
         }
@@ -141,7 +146,7 @@ pub fn orbit(c: &mut Canvas, cx: f64, cy: f64, rx: f64, ry: f64, rgb: Rgb, alpha
         let t = i as f64 / steps as f64 * std::f64::consts::TAU;
         let p = (cx + rx * t.cos(), cy + ry * t.sin());
         if let Some(q) = prev {
-            c.line(q, p, 1.0, rgb, alpha);
+            c.line(q, p, px(), rgb, alpha);
         }
         prev = Some(p);
     }
@@ -162,7 +167,7 @@ pub fn starfield(c: &mut Canvas, seed: u64, count: usize) {
         } else {
             (255, 255, 255)
         };
-        let r = 0.5 + b * 1.6;
+        let r = (0.5 + b * 1.6) * px();
         halo(c, x, y, r * 2.4, rgb, b * 0.5);
         c.disc(x, y, r * 0.5, rgb, 0.35 + b * 0.65);
     }
@@ -180,7 +185,7 @@ pub fn cloud(c: &mut Canvas, seed: u64, cx: f64, cy: f64, rx: f64, ry: f64, rgb:
         let y = cy + t.sin() * ry * k;
         // A puff is capped: a halo costs the square of its radius, and
         // a wide cloud of big puffs costs more than a whole page.
-        let r = (d.span(0.02, 0.16) * rx.max(ry)).min(90.0);
+        let r = (d.span(0.02, 0.16) * rx.max(ry)).min(90.0 * px());
         let a = (1.0 - k) * d.span(0.05, 0.22);
         halo(c, x, y, r, rgb, a);
     }
@@ -192,7 +197,7 @@ pub fn strand(c: &mut Canvas, d: &mut Dice, a: (f64, f64), b: (f64, f64), n: usi
         let t = d.next();
         let x = a.0 + (b.0 - a.0) * t + d.span(-spread, spread);
         let y = a.1 + (b.1 - a.1) * t + d.span(-spread, spread);
-        let w = d.span(0.4, 1.5);
+        let w = d.span(0.4, 1.5) * px();
         let br = d.span(0.3, 1.0);
         halo(c, x, y, w * 3.0, rgb, br * 0.35);
         c.disc(x, y, w * 0.6, mix(rgb, (255, 255, 255), 0.4), br);

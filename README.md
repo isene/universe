@@ -6,7 +6,7 @@
 
 ![Rust](https://img.shields.io/badge/language-Rust-orange) ![Unlicense](https://img.shields.io/badge/license-Unlicense-green) ![Platform](https://img.shields.io/badge/platform-Linux-blue) ![Stay Amazing](https://img.shields.io/badge/Stay-Amazing-important)
 
-universe opens on a human body and steps outwards or inwards. Thirty-seven rungs, each a picture of what that scale holds:
+universe opens on a human body and steps outwards or inwards. Thirty-seven rungs, each a picture of a thing that size:
 
 - A proton, a virus, an ant, a whale, a city at night.
 - The Sun, with Earth beside it to scale.
@@ -44,16 +44,18 @@ The size in the top bar is the thing itself, not the picture. Earth's orbit read
 
 ## The photographs
 
-Twelve rungs use a real picture rather than a drawing, because nobody draws these better than a camera did. All are public domain.
+Fourteen rungs use a real picture rather than a drawing, because nobody draws these better than a camera did. All are public domain or CC0.
 
-They come in two kinds, and each kind keeps to its own part of the ladder. The four living things are white line work on black. Everything from a mountain upwards is a photograph.
+Every rung from the ant to the Milky Way is a photograph. Smaller than an ant or larger than a galaxy, no camera can show the thing, so those rungs are drawings.
 
 | Rung | Picture |
 |---|---|
-| Ant | Pearson Scott Foresman, an engraved worker ant |
-| Human hand | a CC0 photograph, reduced to line work |
-| Human body | NASA, the two figures from the Pioneer plaque |
-| Blue whale | Pearson Scott Foresman, an engraving |
+| Ant | USGS Native Bee Lab, a worker ant from above |
+| Human hand | Jiajitan, an open palm (CC0) |
+| Human body | NASA, Bruce McCandless floating free of the shuttle in 1984 |
+| Blue whale | NOAA, a blue whale seen from the air |
+| Football pitch | Alminn, a match seen from a drone (CC0) |
+| Skyscraper | Zaib Azhar, Dubai at night with the Burj Khalifa (CC0) |
 | Mount Everest | NASA, the Himalaya from orbit |
 | City at night | NASA, New York from the space station |
 | Coastline from orbit | NASA MODIS, Scandinavia in spring |

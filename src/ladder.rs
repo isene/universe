@@ -54,7 +54,7 @@ pub const RUNGS: &[Rung] = &[
     Rung { name: "Human body", size: 1.7,
         blurb: "You are here, almost exactly halfway between the smallest thing and the largest." },
     Rung { name: "Blue whale", size: 30.0,
-        blurb: "The largest animal that has ever lived, with a person beside it." },
+        blurb: "The largest animal that has ever lived." },
     Rung { name: "Football pitch", size: 105.0,
         blurb: "The size of a thing you can see all of, standing still." },
     Rung { name: "Skyscraper", size: 828.0,
@@ -109,6 +109,7 @@ pub fn paint(i: usize, c: &mut Canvas) {
     // galaxy or a whale, which can take the width instead.
     let u = (h / 2.0).min(w / 2.0) * 0.94;
     let flat = (w / 2.0 * 0.94).min(h / 2.0 / 0.46);
+    set_px(u);
     match i {
         0 => foam(c, w, h),
         1 => quark(c, cx, cy, u),
@@ -122,12 +123,12 @@ pub fn paint(i: usize, c: &mut Canvas) {
         9 => blood(c, cx, cy, u),
         10 => hair(c, cx, cy, u, h),
         11 => sand(c, cx, cy, u),
-        12 => ant(c, cx, cy, flat),
-        13 => hand(c, cx, cy, u),
-        14 => body(c, cx, cy, u),
-        15 => whale(c, cx, cy, flat, w),
-        16 => pitch(c, cx, cy, flat),
-        17 => tower(c, cx, cy, u, h),
+        12 => ant(c),
+        13 => hand(c),
+        14 => body(c),
+        15 => whale(c),
+        16 => pitch(c),
+        17 => tower(c),
         18 => everest(c, cx, cy, u, w, h),
         19 => city(c, w, h),
         20 => coast(c, w, h),
@@ -173,7 +174,7 @@ fn foam(c: &mut Canvas, w: f64, h: f64) {
         let a = d.next() * TAU;
         let l = d.span(0.008, 0.045) * w;
         let p = (x + a.cos() * l, y + a.sin() * l);
-        c.line((x, y), p, 1.2, mix((200, 170, 255), (255, 255, 255), d.next()), d.span(0.2, 0.6));
+        c.line((x, y), p, 1.2 * px(), mix((200, 170, 255), (255, 255, 255), d.next()), d.span(0.2, 0.6));
     }
 }
 fn quark(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
@@ -217,7 +218,7 @@ fn proton(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         let k = d.next().powf(0.5);
         let x = cx + a.cos() * u * 0.78 * k;
         let y = cy + a.sin() * u * 0.78 * k;
-        c.disc(x, y, d.span(0.4, 1.4), (200, 190, 255), d.span(0.1, 0.45));
+        c.disc(x, y, d.span(0.4, 1.4) * px(), (200, 190, 255), d.span(0.1, 0.45));
     }
     let cols = [(255, 90, 90), (90, 200, 255), (120, 255, 150)];
     for k in 0..3 {
@@ -273,7 +274,7 @@ fn atom(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         let k = shell + d.span(-0.08, 0.08);
         let x = cx + a.cos() * u * k;
         let y = cy + a.sin() * u * k * 0.98;
-        c.disc(x, y, d.span(0.4, 1.1), (150, 200, 255), d.span(0.15, 0.6));
+        c.disc(x, y, d.span(0.4, 1.1) * px(), (150, 200, 255), d.span(0.15, 0.6));
     }
     halo(c, cx, cy, u * 0.14, (255, 220, 150), 0.7);
     c.disc(cx, cy, u * 0.012, (255, 245, 210), 1.0);
@@ -350,24 +351,25 @@ fn virus(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
     for _ in 0..40 {
         let a = d.next() * TAU;
         let k = d.next().powf(0.6) * r * 0.9;
-        c.disc(cx + a.cos() * k, cy + a.sin() * k, d.span(0.6, 1.8), (150, 190, 160), 0.3);
+        c.disc(cx + a.cos() * k, cy + a.sin() * k, d.span(0.6, 1.8) * px(), (150, 190, 160), 0.3);
     }
 }
 
 fn bacterium(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
     fill(c, (6, 9, 12));
-    let len = u * 0.62;
-    let rad = u * 0.3;
-    let mut d = Dice::new(67);
+    let len = u * 0.46;
+    let rad = u * 0.24;
+    // The body sits left of the middle, so the tails fit in the frame.
+    let cx = cx - u * 0.2;
     // Tails first, so the body sits over them.
     for k in 0..4 {
         let y = cy + (k as f64 - 1.5) * rad * 0.5;
         let mut prev = (cx + len, y);
         for s in 1..=30 {
             let t = s as f64 / 30.0;
-            let x = cx + len + t * u * 0.9;
-            let yy = y + (t * 9.0 + k as f64).sin() * rad * 0.45 * t;
-            c.line(prev, (x, yy), u * 0.016, (150, 210, 180), 0.75);
+            let x = cx + len + rad * 0.8 + t * u * 0.5;
+            let yy = y + (t * 9.0 + k as f64).sin() * rad * 0.4 * t;
+            c.line(prev, (x, yy), u * 0.013, (150, 210, 180), 0.75);
             prev = (x, yy);
         }
     }
@@ -393,12 +395,17 @@ fn bacterium(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
             c.blend(x, y, shade((104, 200, 152), lit), edge);
         }
     }
-    // The tangle of DNA inside.
-    let mut prev = (cx - len * 0.5, cy);
-    for _ in 0..60 {
-        let p = (cx + d.span(-len * 0.75, len * 0.75), cy + d.span(-rad * 0.55, rad * 0.55));
-        c.line(prev, p, u * 0.012, (58, 128, 98), 0.5);
-        prev = p;
+    // The DNA inside: one long thread, folded on itself in loops.
+    let steps = 900;
+    let mut prev: Option<(f64, f64)> = None;
+    for s in 0..=steps {
+        let t = s as f64 / steps as f64 * TAU;
+        let x = cx + len * 0.78 * (0.62 * (3.0 * t + 0.4).sin() + 0.38 * (8.0 * t + 1.9).sin());
+        let y = cy + rad * 0.5 * (0.6 * (5.0 * t).cos() + 0.4 * (13.0 * t + 0.7).sin());
+        if let Some(q) = prev {
+            c.line(q, (x, y), u * 0.007, (52, 120, 92), 0.55);
+        }
+        prev = Some((x, y));
     }
 }
 fn blood(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
@@ -428,7 +435,7 @@ fn blood(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         }
     }
     for _ in 0..200 {
-        c.disc(d.next() * c.w as f64, d.next() * c.h as f64, d.span(0.4, 1.2), (255, 150, 150), 0.12);
+        c.disc(d.next() * c.w as f64, d.next() * c.h as f64, d.span(0.4, 1.2) * px(), (255, 150, 150), 0.12);
     }
 }
 
@@ -472,7 +479,7 @@ fn hair(c: &mut Canvas, cx: f64, _cy: f64, u: f64, h: f64) {
     for _ in 0..40 {
         let x = cx + d.span(-r, r);
         let y = d.next() * h;
-        c.disc(x, y, d.span(0.5, 1.6), (220, 180, 130), d.span(0.1, 0.3));
+        c.disc(x, y, d.span(0.5, 1.6) * px(), (220, 180, 130), d.span(0.1, 0.3));
     }
     halo(c, cx - r * 0.4, h * 0.45, r * 0.55, (255, 226, 190), 0.22);
 }
@@ -519,111 +526,30 @@ fn sand(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         halo(c, x - r * 0.3, y - r * 0.3, r * 0.7, (255, 245, 220), 0.22);
     }
 }
-fn ant(c: &mut Canvas, _cx: f64, _cy: f64, _u: f64) {
-    fill(c, (10, 8, 7));
-    // An engraving of a worker ant, seen from above.
-    photo::inset(c, Pic::Ant, 0.96);
+fn ant(c: &mut Canvas) {
+    fill(c, (0, 0, 0));
+    // A worker ant from above, a stack of microscope shots.
+    photo::frame(c, Pic::Ant, 1.0);
 }
-fn hand(c: &mut Canvas, _cx: f64, _cy: f64, _u: f64) {
+fn hand(c: &mut Canvas) {
     fill(c, (10, 9, 12));
-    photo::inset(c, Pic::Hand, 0.98);
+    photo::frame(c, Pic::Hand, 1.0);
 }
-fn body(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
-    fill(c, (7, 7, 14));
-    halo(c, cx, cy, u * 1.5, (90, 130, 210), 0.1);
-    // The two figures from the Pioneer plaque: how NASA drew a human
-    // being for anything that might one day find the spacecraft.
-    photo::inset(c, Pic::Body, 0.96);
+fn body(c: &mut Canvas) {
+    // Bruce McCandless in 1984, the first person to float free of a
+    // spacecraft, with the Earth below him.
+    photo::cover(c, Pic::Body, 1.0);
 }
-fn whale(c: &mut Canvas, cx: f64, cy: f64, u: f64, _w: f64) {
-    wash(c, (10, 32, 58), (3, 10, 24));
-    photo::inset(c, Pic::Whale, 0.98);
-    // A person alongside, to the same scale: a blue whale is thirty
-    // metres, and that is the whole point of this rung.
-    let ps = u * 0.062;
-    let (px, py) = (cx - u * 0.82, cy + u * 0.5);
-    c.line((px, py - ps * 2.8), (px, py), ps * 0.8, (235, 228, 220), 1.0);
-    c.disc(px, py - ps * 3.5, ps * 0.72, (235, 228, 220), 1.0);
-    c.line((px, py), (px - ps * 1.1, py + ps * 2.4), ps * 0.55, (235, 228, 220), 1.0);
-    c.line((px, py), (px + ps * 1.1, py + ps * 2.4), ps * 0.55, (235, 228, 220), 1.0);
-    c.line((px, py - ps * 2.2), (px - ps * 1.5, py - ps * 0.5), ps * 0.45, (235, 228, 220), 1.0);
-    c.line((px, py - ps * 2.2), (px + ps * 1.5, py - ps * 0.5), ps * 0.45, (235, 228, 220), 1.0);
+fn whale(c: &mut Canvas) {
+    // A blue whale from the air, its tail still at the surface.
+    photo::cover(c, Pic::Whale, 1.0);
 }
-fn pitch(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
-    fill(c, (26, 60, 30));
-    let hw = u * 0.86;
-    let hh = u * 0.54;
-    // Mown stripes, then the markings.
-    let bands = 12;
-    for k in 0..bands {
-        let x0 = cx - hw + k as f64 * hw * 2.0 / bands as f64;
-        let x1 = x0 + hw * 2.0 / bands as f64;
-        let g = if k % 2 == 0 { (52, 120, 56) } else { (44, 104, 48) };
-        for x in (x0 as usize)..(x1 as usize).min(c.w) {
-            for y in ((cy - hh) as usize)..((cy + hh) as usize).min(c.h) {
-                c.put(x, y, g);
-            }
-        }
-    }
-    let white = (235, 240, 235);
-    let t = u * 0.012;
-    c.line((cx - hw, cy - hh), (cx + hw, cy - hh), t, white, 1.0);
-    c.line((cx - hw, cy + hh), (cx + hw, cy + hh), t, white, 1.0);
-    c.line((cx - hw, cy - hh), (cx - hw, cy + hh), t, white, 1.0);
-    c.line((cx + hw, cy - hh), (cx + hw, cy + hh), t, white, 1.0);
-    c.line((cx, cy - hh), (cx, cy + hh), t, white, 1.0);
-    c.ring(cx, cy, u * 0.16, white, 1.0);
-    c.disc(cx, cy, t, white, 1.0);
-    for sgn in [-1.0, 1.0] {
-        let x = cx + sgn * hw;
-        c.line((x, cy - hh * 0.45), (x - sgn * u * 0.15, cy - hh * 0.45), t, white, 1.0);
-        c.line((x, cy + hh * 0.45), (x - sgn * u * 0.15, cy + hh * 0.45), t, white, 1.0);
-        c.line((x - sgn * u * 0.15, cy - hh * 0.45), (x - sgn * u * 0.15, cy + hh * 0.45), t, white, 1.0);
-        c.line((x, cy - hh * 0.2), (x - sgn * u * 0.05, cy - hh * 0.2), t, white, 1.0);
-        c.line((x, cy + hh * 0.2), (x - sgn * u * 0.05, cy + hh * 0.2), t, white, 1.0);
-        c.line((x - sgn * u * 0.05, cy - hh * 0.2), (x - sgn * u * 0.05, cy + hh * 0.2), t, white, 1.0);
-    }
+fn pitch(c: &mut Canvas) {
+    photo::cover(c, Pic::Pitch, 1.0);
 }
-
-fn tower(c: &mut Canvas, cx: f64, _cy: f64, u: f64, h: f64) {
-    wash(c, (30, 44, 84), (120, 130, 160));
-    let mut d = Dice::new(149);
-    let base = h * 0.94;
-    let top = h * 0.06;
-    let halfw = u * 0.17;
-    // A tapering tower in three set-backs, with lit windows.
-    let tiers = [(0.0, 1.0), (0.42, 0.66), (0.72, 0.36)];
-    for (from, wide) in tiers {
-        let y0 = base - (base - top) * from;
-        let y1 = top;
-        let hw = halfw * wide;
-        for x in ((cx - hw) as usize)..((cx + hw) as usize).min(c.w) {
-            let dx = (x as f64 - cx) / hw;
-            let f = 0.55 + 0.5 * (1.0 - dx.abs()).powf(0.6) - dx * 0.18;
-            for y in (y1 as usize)..(y0 as usize).min(c.h) {
-                c.put(x, y, shade((118, 126, 140), f));
-            }
-        }
-        let mut y = y1 + u * 0.03;
-        while y < y0 {
-            let mut x = cx - hw + u * 0.02;
-            while x < cx + hw - u * 0.01 {
-                if d.odds(0.42) {
-                    c.disc(x, y, u * 0.008, (255, 226, 160), d.span(0.5, 1.0));
-                }
-                x += u * 0.022;
-            }
-            y += u * 0.028;
-        }
-    }
-    c.line((cx, top), (cx, top - u * 0.22), u * 0.008, (200, 205, 215), 1.0);
-    halo(c, cx, top - u * 0.22, u * 0.05, (255, 120, 110), 0.8);
-    // Ground haze, so the tower stands on something.
-    for y in ((base) as usize)..c.h {
-        for x in 0..c.w {
-            c.blend(x as i64, y as i64, (90, 96, 110), 0.85);
-        }
-    }
+fn tower(c: &mut Canvas) {
+    // Downtown Dubai at night, with the Burj Khalifa in the middle.
+    photo::cover(c, Pic::Tower, 1.0);
 }
 
 fn everest(c: &mut Canvas, _cx: f64, _cy: f64, _u: f64, _w: f64, _h: f64) {
@@ -744,7 +670,7 @@ fn oort(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         let rr = (1.0 - z * z).max(0.0).sqrt() * k;
         let x = cx + a.cos() * rr * u * 0.95;
         let y = cy + a.sin() * rr * u * 0.95;
-        c.disc(x, y, d.span(0.3, 0.9), (200, 220, 255), d.span(0.1, 0.5));
+        c.disc(x, y, d.span(0.4, 1.0) * px(), (205, 222, 255), d.span(0.25, 0.75));
     }
     // The whole planetary system is the speck in the middle.
     halo(c, cx, cy, u * 0.09, (255, 200, 110), 0.8);
@@ -780,7 +706,7 @@ fn near_stars(c: &mut Canvas, w: f64, h: f64) {
     for _ in 0..70 {
         let x = d.next() * w;
         let y = d.next() * h;
-        halo(c, x, y, d.span(2.0, 6.0), (200, 210, 255), 0.2);
+        halo(c, x, y, d.span(2.0, 6.0) * px(), (200, 210, 255), 0.2);
     }
 }
 
@@ -798,7 +724,7 @@ fn orion(c: &mut Canvas, w: f64, h: f64) {
         let k = d.next().powf(0.7);
         let x = cx + a.cos() * w * 0.34 * k;
         let y = cy + a.sin() * h * 0.32 * k;
-        halo(c, x, y, d.span(6.0, 22.0), (20, 8, 14), d.span(0.1, 0.35));
+        halo(c, x, y, d.span(6.0, 22.0) * px(), (20, 8, 14), d.span(0.1, 0.35));
     }
     starfield(c, 317, 320);
     // The four bright young stars in the middle.
@@ -828,7 +754,7 @@ fn cluster(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         } else {
             mix((230, 235, 255), (255, 255, 255), d.next())
         };
-        c.disc(x, y, d.span(0.3, 1.0), rgb, br);
+        c.disc(x, y, d.span(0.3, 1.0) * px(), rgb, br);
         if d.odds(0.06) {
             halo(c, x, y, d.span(2.0, 6.0), rgb, br * 0.4);
         }
@@ -866,12 +792,12 @@ fn small_spiral(c: &mut Canvas, d: &mut Dice, x: f64, y: f64, r: f64, tilt: f64,
             let py = py + d.span(-spread, spread) * squash;
             let young = d.odds(0.38);
             let rgb = if young { (160, 195, 255) } else { (255, 224, 180) };
-            c.disc(px, py, d.span(0.25, 0.8), rgb, d.span(0.25, 0.9) * (1.0 - t * 0.3));
+            c.disc(px, py, d.span(0.25, 0.8) * crate::paint::px(), rgb, d.span(0.25, 0.9) * (1.0 - t * 0.3));
         }
         for _ in 0..300 {
             let t = d.next().powf(0.65);
             let (px, py) = place(off + t * 5.0 - 0.2, r * (0.15 + t * 0.85));
-            halo(c, px, py, d.span(1.5, 5.0), (8, 5, 12), d.span(0.15, 0.4));
+            halo(c, px, py, d.span(1.5, 5.0) * crate::paint::px(), (8, 5, 12), d.span(0.15, 0.4));
         }
     }
     // The bulge.
@@ -879,7 +805,7 @@ fn small_spiral(c: &mut Canvas, d: &mut Dice, x: f64, y: f64, r: f64, tilt: f64,
         let a = d.next() * TAU;
         let k = d.next().powf(2.2);
         let (px, py) = place(a, k * r * 0.3);
-        c.disc(px, py, d.span(0.25, 0.8), mix((255, 228, 180), (255, 250, 235), d.next()), (1.0 - k) * 0.85);
+        c.disc(px, py, d.span(0.25, 0.8) * crate::paint::px(), mix((255, 228, 180), (255, 250, 235), d.next()), (1.0 - k) * 0.85);
     }
     halo(c, x, y, r * 0.3, (255, 222, 168), 0.6);
 }
@@ -953,7 +879,7 @@ fn virgo(c: &mut Canvas, w: f64, h: f64) {
     for _ in 0..900 {
         let a = d.next() * TAU;
         let k = d.next().powf(2.0);
-        c.disc(cx + a.cos() * k * w * 0.045, cy + a.sin() * k * w * 0.042, d.span(0.3, 0.9), (255, 240, 210), (1.0 - k) * 0.85);
+        c.disc(cx + a.cos() * k * w * 0.045, cy + a.sin() * k * w * 0.042, d.span(0.3, 0.9) * px(), (255, 240, 210), (1.0 - k) * 0.85);
     }
     // M87's jet: a beam of plasma thrown out of the black hole at the
     // middle of that galaxy, five thousand light years long. It widens
@@ -1012,8 +938,8 @@ fn laniakea(c: &mut Canvas, w: f64, h: f64) {
             c.line(p, q, d.span(0.5, 1.4), mix((120, 150, 230), (200, 220, 255), t), br * 0.5);
             if d.odds(0.5) {
                 let rgb = if d.odds(0.5) { (255, 230, 190) } else { (200, 220, 255) };
-                halo(c, q.0, q.1, d.span(1.5, 5.0), rgb, 0.3);
-                c.disc(q.0, q.1, d.span(0.3, 1.0), rgb, d.span(0.4, 1.0));
+                halo(c, q.0, q.1, d.span(1.5, 5.0) * px(), rgb, 0.3);
+                c.disc(q.0, q.1, d.span(0.3, 1.0) * px(), rgb, d.span(0.4, 1.0));
             }
             p = q;
         }
@@ -1067,7 +993,7 @@ fn whole(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         let x = cx + a.cos() * k * r;
         let y = cy + a.sin() * k * r * 0.99;
         let rgb = if d.odds(0.5) { (190, 200, 255) } else { (255, 225, 190) };
-        c.disc(x, y, d.span(0.2, 0.8), rgb, d.span(0.1, 0.5) * (1.0 - k * 0.4));
+        c.disc(x, y, d.span(0.2, 0.8) * px(), rgb, d.span(0.1, 0.5) * (1.0 - k * 0.4));
     }
     for _ in 0..40 {
         let a0 = d.next() * TAU;
@@ -1089,7 +1015,7 @@ fn whole(c: &mut Canvas, cx: f64, cy: f64, u: f64) {
         let x = cx + a.cos() * k * r;
         let y = cy + a.sin() * k * r;
         let warm = d.next();
-        c.disc(x, y, d.span(0.5, 1.8), mix((255, 140, 70), (120, 160, 255), warm), d.span(0.15, 0.55));
+        c.disc(x, y, d.span(0.5, 1.8) * px(), mix((255, 140, 70), (120, 160, 255), warm), d.span(0.15, 0.55));
     }
     halo(c, cx, cy, r * 1.14, (255, 150, 80), 0.18);
 }

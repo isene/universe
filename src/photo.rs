@@ -24,6 +24,8 @@ pub enum Pic {
     Hand,
     Body,
     Whale,
+    Pitch,
+    Tower,
     Everest,
     City,
     Coast,
@@ -37,6 +39,8 @@ const ANT: &[u8] = include_bytes!("../img/ant.jpg");
 const HAND: &[u8] = include_bytes!("../img/hand.jpg");
 const BODY: &[u8] = include_bytes!("../img/body.jpg");
 const WHALE: &[u8] = include_bytes!("../img/whale.jpg");
+const PITCH: &[u8] = include_bytes!("../img/pitch.jpg");
+const TOWER: &[u8] = include_bytes!("../img/tower.jpg");
 const EVEREST: &[u8] = include_bytes!("../img/everest.jpg");
 const CITY: &[u8] = include_bytes!("../img/city.jpg");
 const COAST: &[u8] = include_bytes!("../img/coast.jpg");
@@ -64,6 +68,41 @@ impl Image {
         let o = (y * self.w + x) * 3;
         (self.rgb[o], self.rgb[o + 1], self.rgb[o + 2])
     }
+
+    /// The colour at a point between pixels, blended from the four
+    /// around it, so an enlarged picture is smooth instead of blocky.
+    pub fn sample(&self, fx: f64, fy: f64) -> Rgb {
+        let fx = (fx - 0.5).clamp(0.0, (self.w - 1) as f64);
+        let fy = (fy - 0.5).clamp(0.0, (self.h - 1) as f64);
+        let (x0, y0) = (fx as usize, fy as usize);
+        let (tx, ty) = (fx - x0 as f64, fy - y0 as f64);
+        let top = mix(self.at(x0, y0), self.at(x0 + 1, y0), tx);
+        let low = mix(self.at(x0, y0 + 1), self.at(x0 + 1, y0 + 1), tx);
+        mix(top, low, ty)
+    }
+
+    /// The colour one canvas pixel sees when it covers `step` picture
+    /// pixels each way. A shrunk picture averages what falls in the
+    /// pixel, so fine detail does not turn into speckle.
+    pub fn look(&self, fx: f64, fy: f64, step: f64) -> Rgb {
+        if step <= 1.25 {
+            return self.sample(fx, fy);
+        }
+        let n = (step.ceil() as usize).min(4);
+        let mut sum = [0u32; 3];
+        for j in 0..n {
+            for i in 0..n {
+                let ox = ((i as f64 + 0.5) / n as f64 - 0.5) * step;
+                let oy = ((j as f64 + 0.5) / n as f64 - 0.5) * step;
+                let (r, g, b) = self.sample(fx + ox, fy + oy);
+                sum[0] += r as u32;
+                sum[1] += g as u32;
+                sum[2] += b as u32;
+            }
+        }
+        let k = (n * n) as u32;
+        ((sum[0] / k) as u8, (sum[1] / k) as u8, (sum[2] / k) as u8)
+    }
 }
 
 fn store() -> &'static Mutex<HashMap<usize, &'static Image>> {
@@ -77,6 +116,8 @@ fn bytes(p: Pic) -> &'static [u8] {
         Pic::Hand => HAND,
         Pic::Body => BODY,
         Pic::Whale => WHALE,
+        Pic::Pitch => PITCH,
+        Pic::Tower => TOWER,
         Pic::Everest => EVEREST,
         Pic::City => CITY,
         Pic::Coast => COAST,
@@ -120,32 +161,30 @@ pub fn cover(c: &mut Canvas, p: Pic, dim: f64) {
     let (ox, oy) = ((img.w as f64 * scale - cw) / 2.0, (img.h as f64 * scale - ch) / 2.0);
     for y in 0..c.h {
         for x in 0..c.w {
-            let sx = ((x as f64 + ox) / scale) as usize;
-            let sy = ((y as f64 + oy) / scale) as usize;
-            c.put(x, y, shade(img.at(sx, sy), dim));
+            let sx = (x as f64 + 0.5 + ox) / scale;
+            let sy = (y as f64 + 0.5 + oy) / scale;
+            c.put(x, y, shade(img.look(sx, sy, 1.0 / scale), dim));
         }
     }
 }
 
-/// Lay the whole picture inside the canvas, as large as it goes, and
-/// leave what is already there around it. Anything near black in the
-/// picture is let through, so a drawing on black sits on the scene's
-/// own background.
-pub fn inset(c: &mut Canvas, p: Pic, fill: f64) {
+/// Lay a whole photograph inside the canvas, as large as it goes, and
+/// fade its outer edge into what is already there. A photo of a thing on
+/// a dark backdrop then sits in the scene with no visible border.
+pub fn frame(c: &mut Canvas, p: Pic, fill: f64) {
     let img = get(p);
     let (cw, ch) = (c.w as f64, c.h as f64);
     let scale = (cw / img.w as f64).min(ch / img.h as f64) * fill;
     let (dw, dh) = (img.w as f64 * scale, img.h as f64 * scale);
     let (ox, oy) = ((cw - dw) / 2.0, (ch - dh) / 2.0);
+    let fade = dw.min(dh) * 0.08;
     for y in 0..(dh as usize) {
         for x in 0..(dw as usize) {
-            let rgb = img.at((x as f64 / scale) as usize, (y as f64 / scale) as usize);
-            let lit = (rgb.0 as u32 + rgb.1 as u32 + rgb.2 as u32) as f64 / 765.0;
-            if lit < 0.02 {
-                continue;
-            }
-            let a = (lit / 0.12).min(1.0);
-            c.blend((ox + x as f64) as i64, (oy + y as f64) as i64, rgb, a);
+            let (fx, fy) = (x as f64 + 0.5, y as f64 + 0.5);
+            let edge = fx.min(fy).min(dw - fx).min(dh - fy);
+            let a = (edge / fade).clamp(0.0, 1.0);
+            let rgb = img.look(fx / scale, fy / scale, 1.0 / scale);
+            c.blend((ox + x as f64) as i64, (oy + y as f64) as i64, rgb, a * a * (3.0 - 2.0 * a));
         }
     }
 }
@@ -169,9 +208,7 @@ pub fn globe(c: &mut Canvas, p: Pic, cx: f64, cy: f64, r: f64) {
             if d > 1.0 {
                 continue;
             }
-            let sx = (icx + dx * src_r) as usize;
-            let sy = (icy + dy * src_r) as usize;
-            let rgb = img.at(sx, sy);
+            let rgb = img.look(icx + dx * src_r, icy + dy * src_r, src_r / r);
             // The rim is feathered, so the disc does not end in a stair.
             let a = ((1.0 - d) * r).clamp(0.0, 1.0);
             c.blend(x as i64, y as i64, rgb, a);
@@ -200,9 +237,7 @@ pub fn moon_globe(c: &mut Canvas, cx: f64, cy: f64, r: f64, light: (f64, f64)) {
             let dz = (1.0 - d2).sqrt();
             // Straight down the middle of the near side: the map is a
             // picture of the disc, so the same coordinates serve.
-            let sx = ((dx * 0.5 + 0.5) * (MOON_N - 1) as f64) as usize;
-            let sy = ((dy * 0.5 + 0.5) * (MOON_N - 1) as f64) as usize;
-            let g = MOON_MAP[sy.min(MOON_N - 1) * MOON_N + sx.min(MOON_N - 1)] as f64 / 255.0;
+            let g = moon_height((dx * 0.5 + 0.5) * (MOON_N - 1) as f64, (dy * 0.5 + 0.5) * (MOON_N - 1) as f64);
             let lam = (dx * lx + dy * ly + dz * lz).max(0.0);
             let f = 0.06 + 1.05 * lam;
             let grey = mix((58, 56, 58), (226, 223, 216), g);
@@ -212,13 +247,24 @@ pub fn moon_globe(c: &mut Canvas, cx: f64, cy: f64, r: f64, light: (f64, f64)) {
     }
 }
 
+/// The height map between its points, blended from the four around,
+/// so a large Moon has smooth craters instead of square ones.
+fn moon_height(fx: f64, fy: f64) -> f64 {
+    let at = |x: usize, y: usize| MOON_MAP[y.min(MOON_N - 1) * MOON_N + x.min(MOON_N - 1)] as f64;
+    let (x0, y0) = (fx.max(0.0) as usize, fy.max(0.0) as usize);
+    let (tx, ty) = (fx - x0 as f64, fy - y0 as f64);
+    let top = at(x0, y0) * (1.0 - tx) + at(x0 + 1, y0) * tx;
+    let low = at(x0, y0 + 1) * (1.0 - tx) + at(x0 + 1, y0 + 1) * tx;
+    (top * (1.0 - ty) + low * ty) / 255.0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn every_picture_decodes() {
-        for p in [Pic::Ant, Pic::Hand, Pic::Body, Pic::Whale, Pic::Everest, Pic::City, Pic::Coast, Pic::Earth, Pic::Jupiter, Pic::Sun, Pic::Galaxy] {
+        for p in [Pic::Ant, Pic::Hand, Pic::Body, Pic::Whale, Pic::Pitch, Pic::Tower, Pic::Everest, Pic::City, Pic::Coast, Pic::Earth, Pic::Jupiter, Pic::Sun, Pic::Galaxy] {
             let img = get(p);
             assert!(img.w > 200 && img.h > 200, "a picture came back empty");
         }
