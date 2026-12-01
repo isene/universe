@@ -72,6 +72,7 @@ Each picture is decoded once and kept. The last three rungs you looked at are ke
 ```bash
 universe            # open where you left off
 universe 24         # open on rung 24, the Sun
+universe whale      # open on the rung whose name has "whale"
 universe -l         # list every rung and its size
 universe --png 32 milkyway.png 160 44   # a rung as a picture file
 ```

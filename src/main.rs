@@ -40,6 +40,17 @@ struct App {
 /// a run of rungs without holding much memory.
 const KEEP: usize = 3;
 
+/// The rung a name means: one called that, then one whose name starts
+/// with it, then one whose name has it. Case does not matter.
+fn named(text: &str) -> Option<usize> {
+    let q = text.trim().to_lowercase();
+    if q.is_empty() { return None; }
+    let names: Vec<String> = RUNGS.iter().map(|r| r.name.to_lowercase()).collect();
+    names.iter().position(|n| *n == q)
+        .or_else(|| names.iter().position(|n| n.starts_with(&q)))
+        .or_else(|| names.iter().position(|n| n.contains(&q)))
+}
+
 fn main() {
     let mut start: Option<usize> = None;
     for a in std::env::args().skip(1) {
@@ -49,7 +60,7 @@ fn main() {
                 println!();
                 println!("Usage: universe [STEP]");
                 println!();
-                println!("  STEP   open on this rung, 1 to {}", RUNGS.len());
+                println!("  STEP   open on this rung: 1 to {}, or a name like \"human body\"", RUNGS.len());
                 println!("  -l     list every rung and its size");
                 println!("  -v     print version");
                 println!();
@@ -81,9 +92,9 @@ fn main() {
                 }
                 return;
             }
-            other => match other.parse::<usize>() {
-                Ok(n) if n >= 1 && n <= RUNGS.len() => start = Some(n - 1),
-                _ => {
+            other => match other.parse::<usize>().ok().filter(|n| (1..=RUNGS.len()).contains(n)).map(|n| n - 1).or_else(|| named(other)) {
+                Some(i) => start = Some(i),
+                None => {
                     eprintln!("universe: no rung {other}; try -l for the list");
                     std::process::exit(1);
                 }
